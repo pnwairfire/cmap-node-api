@@ -7,7 +7,6 @@ let query = `SELECT TOP (1000)
        [ID] as id
       ,[headline]
       ,[link]
-      ,[label]
       ,[body]
       ,[date]
       ,[rank]
@@ -15,7 +14,6 @@ let query = `SELECT TOP (1000)
       ,[create_date]
       ,[modify_date]
       ,[publish_date]
-      ,[Status_ID]
   FROM [Opedia].[dbo].[tblNews]
   WHERE view_status > 0;
   SELECT * FROM tblNews_Datasets;
@@ -46,9 +44,9 @@ module.exports = async (req, res) => {
   const list = await datasetShortNamesFullList.cachedFetch();
 
   if (!list || list.length === 0) {
-    log.error('error requesting dataset names for news tags', { error: err });
-    return res.status(500).send('Error retrieving news');
+    log.warn('no dataset names found for news tags (database might be empty)');
   }
+
 
   let pool = await pools.userReadAndWritePool;
   let request = new sql.Request(pool);

@@ -1,0 +1,38 @@
+services:
+  db:
+    build:
+      context: ../DB/mssql
+      dockerfile: Dockerfile
+    container_name: cmap-db-api-dev
+    ports:
+      - "1433:1433"
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${DB_WRITE_PASSWORD:-StrongPassw0rd}
+    volumes:
+      - mssql_data_api_dev:/var/opt/mssql
+    healthcheck:
+      test: [ "CMD", "/opt/mssql-tools/bin/sqlcmd", "-U", "sa", "-P", "${DB_WRITE_PASSWORD:-StrongPassw0rd}", "-Q", "SELECT 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: always
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cmap-node-api
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      - DB_SERVER=db
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mssql_data_api_dev:
