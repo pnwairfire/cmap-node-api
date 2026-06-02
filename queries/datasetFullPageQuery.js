@@ -100,7 +100,7 @@ const makeDatasetFullPageQuery = (datasetId) => {
             JOIN tblSensors
             ON [tblVariables].Sensor_ID=[tblSensors].ID
             JOIN (
-                SELECT var_ID, STRING_AGG (CAST(keywords AS NVARCHAR(MAX)), ', ')
+                SELECT var_ID, STRING_AGG (CAST(key_table.keywords AS NVARCHAR(MAX)), ', ')
                 AS Keywords
                 FROM tblVariables var_table
                 JOIN tblKeywords key_table
