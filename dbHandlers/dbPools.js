@@ -5,27 +5,60 @@ const { SERVER_NAMES } = require('../utility/constants');
 const logInit = require('../log-service');
 const log = logInit('dbPools');
 
-// Note, the mssql ConnectionPool connect method returns a promise
-const rainierReadOnly = new sql.ConnectionPool(dbConfig.dataRetrievalConfig)
-  .connect()
-  .catch((error) => {
-    log.error('Failed to connect to rainierReadOnly pool', { error });
-    return null;
-  });
+const makeRetryingPoolPromise = (poolInstance, logName) => {
+  let connectionPromise = null;
 
-const rainierReadWrite = new sql.ConnectionPool(dbConfig.userTableConfig)
-  .connect()
-  .catch((error) => {
-    log.error('Failed to connect to rainierReadWrite pool', { error });
-    return null;
-  });
+  const getPool = () => {
+    if (poolInstance.connected) {
+      return Promise.resolve(poolInstance);
+    }
+    if (poolInstance.connecting) {
+      return connectionPromise;
+    }
+    log.info(`Attempting to connect to ${logName} pool...`);
+    connectionPromise = poolInstance.connect()
+      .then((connectedPool) => {
+        log.info(`Successfully connected to ${logName} pool.`);
+        return connectedPool;
+      })
+      .catch((error) => {
+        log.error(`Failed to connect to ${logName} pool`, { error });
+        connectionPromise = null;
+        return null;
+      });
+    return connectionPromise;
+  };
 
-const rossby = new sql.ConnectionPool(dbConfig.rossby)
-  .connect()
-  .catch((error) => {
-    log.error('Failed to connect to rossby pool', { error });
-    return null;
-  });
+  // Start connection attempt eagerly
+  getPool();
+
+  return {
+    then(onFulfilled, onRejected) {
+      return getPool().then(onFulfilled, onRejected);
+    },
+    catch(onRejected) {
+      return getPool().catch(onRejected);
+    },
+    finally(onFinally) {
+      return getPool().finally(onFinally);
+    }
+  };
+};
+
+const rainierReadOnly = makeRetryingPoolPromise(
+  new sql.ConnectionPool(dbConfig.dataRetrievalConfig),
+  'rainierReadOnly'
+);
+
+const rainierReadWrite = makeRetryingPoolPromise(
+  new sql.ConnectionPool(dbConfig.userTableConfig),
+  'rainierReadWrite'
+);
+
+const rossby = makeRetryingPoolPromise(
+  new sql.ConnectionPool(dbConfig.rossby),
+  'rossby'
+);
 
 const pools = {
   // This connects as a user that has no access to user details and can only read.
