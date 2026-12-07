@@ -6,6 +6,10 @@ const {
   namedDataController,
 } = require('../controllers/data/namedDataController');
 const {
+  firePerimeters,
+  hmsSmoke,
+} = require('../controllers/data/polygons');
+const {
   getVaultFilesInfo,
   downloadDropboxVaultFilesWithStagedParallel,
 } = require('../controllers/data/dropbox-vault/vaultController');
@@ -97,6 +101,13 @@ router.get(
 );
 
 router.get('/named/:name', asyncControllerWrapper(namedDataController));
+
+router.get(
+  '/polygons/fire-perimeters',
+  asyncControllerWrapper(firePerimeters),
+);
+
+router.get('/polygons/hms-smoke', asyncControllerWrapper(hmsSmoke));
 
 router.get(
   '/dropbox-vault/get-files-info/:shortName',
