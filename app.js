@@ -80,6 +80,11 @@ app.use((req, res, next) => {
   next();
 });
 
+// Liveness endpoint for ALB target group health checks (bypasses DB usage tracking)
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
 // Attaching call details to request object for usage tracking
 app.use((req, res, next) => {
   req.cmapApiCallDetails = new ApiCallDetails(req);
